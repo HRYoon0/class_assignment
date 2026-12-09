@@ -77,7 +77,59 @@
             color: #1F2328;
         }
 
-        input[type="file"] { padding: 8px; }
+        select {
+            padding: 10px 12px;
+            border: 1px solid #C4CAD0;
+            border-radius: 6px;
+            font: inherit;
+            background: #fff;
+            color: #1F2328;
+            cursor: pointer;
+        }
+
+        select:focus { outline: 2px solid #1E6B52; outline-offset: 1px; border-color: #1E6B52; }
+
+        .visually-hidden {
+            position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+            overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+        }
+
+        /* 업로드 칸: 누르거나 파일을 끌어다 놓는다 */
+        .upload-box {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 12px 4px 4px;
+            border: 1px dashed #9AA3AD;
+            border-radius: 6px;
+            background: #fff;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .upload-box:hover, .upload-box.dragover { border-color: #1E6B52; background: #EEF5F1; }
+
+        #fileInput:focus-visible + .upload-box { outline: 2px solid #1E6B52; outline-offset: 1px; }
+
+        .upload-action {
+            flex-shrink: 0;
+            padding: 5px 14px;
+            border-radius: 4px;
+            background: #1E6B52;
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.95em;
+        }
+
+        .upload-name {
+            color: #57606A;
+            font-size: 0.92em;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .upload-box.has-file .upload-name { color: #1F2328; font-weight: 600; }
 
         input:focus { outline: 2px solid #1E6B52; outline-offset: 1px; border-color: #1E6B52; }
 
@@ -182,9 +234,9 @@
         }
 
         .class-stats {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 4px 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px 20px;
             margin-bottom: 16px;
             font-size: 0.92em;
             color: #3D444D;
@@ -199,7 +251,6 @@
 
         .student-name { font-weight: 700; color: #1F2328; }
         .student-class { color: #5B6470; font-size: 0.85em; margin-left: 4px; }
-        .student-score { color: #57606A; font-size: 0.9em; }
         .student-note { color: #9A3412; font-size: 0.85em; margin-left: 8px; }
 
         .alert { padding: 16px; border-radius: 6px; margin-bottom: 16px; font-weight: 700; }
@@ -224,7 +275,7 @@
         <div class="template-section">
             <h3>사용 방법</h3>
             <ol>
-                <li>엑셀 파일을 준비하세요. (열 순서: 이름, 성별, 현재반, 성적, 비고)</li>
+                <li>엑셀 파일을 준비하세요. (열 순서: 이름, 성별, 현재반, 비고)</li>
                 <li>현재 학년과 다음 학년을 설정하세요.</li>
                 <li>파일을 업로드하거나 직접 입력하세요.</li>
                 <li>반 개수를 설정하고 '반편성 시작' 버튼을 클릭하세요.</li>
@@ -237,19 +288,23 @@
         <div class="control-panel">
             <div class="control-group">
                 <label for="currentGrade">현재 학년</label>
-                <input type="number" id="currentGrade" min="1" max="6" value="3" placeholder="예: 3">
+                <select id="currentGrade" onchange="syncNextGrade()"><option value="1">1학년</option><option value="2">2학년</option><option value="3" selected>3학년</option><option value="4">4학년</option><option value="5">5학년</option><option value="6">6학년</option></select>
             </div>
             <div class="control-group">
                 <label for="nextGrade">다음 학년</label>
-                <input type="number" id="nextGrade" min="1" max="6" value="4" placeholder="예: 4">
+                <select id="nextGrade"><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option><option value="4" selected>4학년</option><option value="5">5학년</option><option value="6">6학년</option></select>
             </div>
             <div class="control-group">
                 <label for="classCount">반 개수</label>
-                <input type="number" id="classCount" min="1" max="20" value="6" placeholder="예: 6">
+                <select id="classCount"><option value="1">1개 반</option><option value="2">2개 반</option><option value="3">3개 반</option><option value="4">4개 반</option><option value="5">5개 반</option><option value="6" selected>6개 반</option><option value="7">7개 반</option><option value="8">8개 반</option><option value="9">9개 반</option><option value="10">10개 반</option><option value="11">11개 반</option><option value="12">12개 반</option><option value="13">13개 반</option><option value="14">14개 반</option><option value="15">15개 반</option></select>
             </div>
             <div class="control-group">
-                <label for="fileInput">엑셀/CSV 파일 업로드</label>
-                <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)">
+                <label for="fileInput">학생 명단 파일</label>
+                <input type="file" id="fileInput" class="visually-hidden" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)">
+                <label for="fileInput" class="upload-box" id="uploadBox">
+                    <span class="upload-action">파일 선택</span>
+                    <span class="upload-name" id="uploadName">또는 여기로 끌어다 놓기 (.xlsx, .csv)</span>
+                </label>
             </div>
             <div class="control-group">
                 <label>&nbsp;</label>
@@ -266,10 +321,6 @@
             <div class="stat-card">
                 <h3>총 학생 수</h3>
                 <div class="number" id="totalStudents">0</div>
-            </div>
-            <div class="stat-card">
-                <h3>평균 성적</h3>
-                <div class="number" id="avgScore">0</div>
             </div>
             <div class="stat-card">
                 <h3>특징 학생 수</h3>
@@ -294,10 +345,6 @@
                     <input type="text" id="newCurrentClass" placeholder="1반">
                 </div>
                 <div class="control-group">
-                    <label>성적 (0-100)</label>
-                    <input type="number" id="newScore" min="0" max="100" placeholder="85">
-                </div>
-                <div class="control-group">
                     <label>비고 (선택)</label>
                     <input type="text" id="newNote" placeholder="특징 입력">
                 </div>
@@ -317,14 +364,13 @@
                         <th style="width: 120px;">이름</th>
                         <th style="width: 80px;">성별</th>
                         <th style="width: 100px;">현재 반</th>
-                        <th style="width: 100px;">성적</th>
                         <th style="width: 180px;">비고</th>
                         <th style="width: 150px;">작업</th>
                     </tr>
                 </thead>
                 <tbody id="studentTableBody">
                     <tr>
-                        <td colspan="7" style="padding: 40px; color: #6B6B73;">
+                        <td colspan="6" style="padding: 40px; color: #6B6B73;">
                             학생 명단이 비어있습니다. 엑셀 파일을 업로드하거나 직접 추가해주세요.
                         </td>
                     </tr>
@@ -347,12 +393,12 @@
         // 엑셀 템플릿 다운로드
         function downloadTemplate() {
             const template = [
-                ['이름', '성별', '현재반', '성적', '비고'],
-                ['홍길동', '남', '1반', '85', ''],
-                ['김영희', '여', '1반', '90', ''],
-                ['이철수', '남', '2반', '78', '리더십 강함'],
-                ['박민수', '남', '2반', '82', ''],
-                ['최지우', '여', '3반', '88', '']
+                ['이름', '성별', '현재반', '비고'],
+                ['홍길동', '남', '1반', ''],
+                ['김영희', '여', '1반', ''],
+                ['이철수', '남', '2반', '리더십 강함'],
+                ['박민수', '남', '2반', ''],
+                ['최지우', '여', '3반', '']
             ];
 
             const ws = XLSX.utils.aoa_to_sheet(template);
@@ -364,7 +410,28 @@
         // 파일 업로드 처리
         function handleFileUpload(event) {
             const file = event.target.files[0];
-            if (!file) return;
+            if (file) readStudentFile(file);
+            event.target.value = ''; // 같은 파일을 다시 골라도 읽히도록
+        }
+
+        // 다음 학년은 현재 학년 + 1로 맞춘다 (6학년이면 그대로)
+        function syncNextGrade() {
+            const cur = parseInt(document.getElementById('currentGrade').value);
+            document.getElementById('nextGrade').value = String(Math.min(cur + 1, 6));
+        }
+
+        // 업로드 칸에 파일을 끌어다 놓기
+        (function () {
+            const box = document.getElementById('uploadBox');
+            ['dragenter', 'dragover'].forEach(t => box.addEventListener(t, e => { e.preventDefault(); box.classList.add('dragover'); }));
+            ['dragleave', 'drop'].forEach(t => box.addEventListener(t, e => { e.preventDefault(); box.classList.remove('dragover'); }));
+            box.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) readStudentFile(f); });
+        })();
+
+        function readStudentFile(file) {
+            const box = document.getElementById('uploadBox');
+            document.getElementById('uploadName').textContent = file.name;
+            box.classList.add('has-file');
 
             const reader = new FileReader();
             reader.onload = function(e) {
@@ -374,18 +441,24 @@
                     const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
                     const jsonData = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
 
-                    // 헤더 제거
-                    const rows = jsonData.slice(1);
+                    // 첫 줄의 열 이름으로 칸을 찾는다 (성적 열이 있는 옛 파일도 그 열만 빼고 읽힘)
+                    const header = (jsonData[0] || []).map(v => String(v ?? '').replace(/\s/g, ''));
+                    const find = re => header.findIndex(h => re.test(h));
+                    const hasHeader = find(/이름/) >= 0;
+                    const col = hasHeader
+                        ? { name: find(/이름/), gender: find(/성별/), currentClass: find(/반/), note: find(/비고|특징|메모/) }
+                        : { name: 0, gender: 1, currentClass: 2, note: 3 };
+                    const cell = (row, i) => (i >= 0 && row[i] != null ? String(row[i]).trim() : '');
+                    const rows = hasHeader ? jsonData.slice(1) : jsonData;
 
                     students = rows
-                        .filter(row => row[0]) // 이름이 있는 행만
+                        .filter(row => cell(row, col.name)) // 이름이 있는 행만
                         .map((row, index) => ({
                             id: Date.now() + index,
-                            name: row[0] || '',
-                            gender: row[1] || '',
-                            currentClass: row[2] || '',
-                            score: parseFloat(row[3]) || 0,
-                            note: row[4] || ''
+                            name: cell(row, col.name),
+                            gender: cell(row, col.gender),
+                            currentClass: cell(row, col.currentClass),
+                            note: cell(row, col.note)
                         }));
 
                     renderTable();
@@ -403,7 +476,6 @@
             const name = document.getElementById('newName').value.trim();
             const gender = document.getElementById('newGender').value.trim();
             const currentClass = document.getElementById('newCurrentClass').value.trim();
-            const score = parseFloat(document.getElementById('newScore').value) || 0;
             const note = document.getElementById('newNote').value.trim();
 
             if (!name) {
@@ -416,7 +488,6 @@
                 name,
                 gender,
                 currentClass,
-                score,
                 note
             });
 
@@ -424,7 +495,6 @@
             document.getElementById('newName').value = '';
             document.getElementById('newGender').value = '';
             document.getElementById('newCurrentClass').value = '';
-            document.getElementById('newScore').value = '';
             document.getElementById('newNote').value = '';
 
             renderTable();
@@ -444,11 +514,7 @@
         function updateStudent(id, field, value) {
             const student = students.find(s => s.id === id);
             if (student) {
-                if (field === 'score') {
-                    student[field] = parseFloat(value) || 0;
-                } else {
-                    student[field] = value;
-                }
+                student[field] = value;
                 updateStats();
             }
         }
@@ -460,7 +526,7 @@
             if (students.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="7" style="padding: 40px; color: #6B6B73;">
+                        <td colspan="6" style="padding: 40px; color: #6B6B73;">
                             학생 명단이 비어있습니다. 엑셀 파일을 업로드하거나 직접 추가해주세요.
                         </td>
                     </tr>
@@ -484,10 +550,6 @@
                                onchange="updateStudent(${student.id}, 'currentClass', this.value)">
                     </td>
                     <td>
-                        <input type="number" value="${student.score}" min="0" max="100"
-                               onchange="updateStudent(${student.id}, 'score', this.value)">
-                    </td>
-                    <td>
                         <input type="text" value="${student.note}"
                                onchange="updateStudent(${student.id}, 'note', this.value)">
                     </td>
@@ -504,10 +566,6 @@
         function updateStats() {
             document.getElementById('totalStudents').textContent = students.length;
 
-            const avgScore = students.length > 0
-                ? (students.reduce((sum, s) => sum + s.score, 0) / students.length).toFixed(1)
-                : 0;
-            document.getElementById('avgScore').textContent = avgScore;
 
             const specialCount = students.filter(s => s.note && s.note.trim()).length;
             document.getElementById('specialStudents').textContent = specialCount;
@@ -535,7 +593,6 @@
             const classes = Array.from({ length: classCount }, (_, i) => ({
                 name: `${i + 1}반`,
                 students: [],
-                totalScore: 0,
                 specialCount: 0,
                 genderCount: { '남': 0, '여': 0 }
             }));
@@ -543,7 +600,6 @@
             // 배치 헬퍼 함수
             function addStudentToClass(student, targetClass) {
                 targetClass.students.push(student);
-                targetClass.totalScore += student.score;
                 if (student.note && student.note.trim()) {
                     targetClass.specialCount++;
                 }
@@ -562,171 +618,37 @@
                 return result;
             }
 
-            // 이전 반 출신을 균등 분산시키는 함수
-            function distributeByPreviousClass(studentList) {
-                // 1. 이전 반별로 그룹화
+            // 같은 그룹 안에서 이전 반 출신끼리 붙여 세운다.
+            // 붙어 있는 학생은 아래 순환 배치에서 서로 다른 반으로 연달아 들어가므로 저절로 흩어진다.
+            function orderByPreviousClass(studentList) {
                 const grouped = {};
                 studentList.forEach(student => {
                     const key = student.currentClass || 'none';
-                    if (!grouped[key]) grouped[key] = [];
-                    grouped[key].push(student);
+                    (grouped[key] = grouped[key] || []).push(student);
                 });
-
-                // 2. 각 이전 반 출신을 classCount개 그룹으로 균등 분배
-                const distributedGroups = Array.from({ length: classCount }, () => []);
-
-                Object.values(grouped).forEach(group => {
-                    // 먼저 이 그룹 내에서 섞기
-                    for (let i = group.length - 1; i > 0; i--) {
-                        const j = Math.floor(Math.random() * (i + 1));
-                        [group[i], group[j]] = [group[j], group[i]];
-                    }
-
-                    // 균등 분배: 기본 인원 + 나머지 랜덤 배치
-                    const perGroup = Math.floor(group.length / classCount);
-                    const remainder = group.length % classCount;
-
-                    let studentIdx = 0;
-
-                    // 각 그룹에 기본 인원 먼저 배치
-                    for (let i = 0; i < classCount; i++) {
-                        for (let j = 0; j < perGroup; j++) {
-                            if (studentIdx < group.length) {
-                                distributedGroups[i].push(group[studentIdx++]);
-                            }
-                        }
-                    }
-
-                    // 나머지를 랜덤 순서로 배치
-                    const remainderIndices = [];
-                    for (let i = 0; i < classCount; i++) {
-                        remainderIndices.push(i);
-                    }
-                    // Fisher-Yates shuffle로 순서 섞기
-                    for (let i = remainderIndices.length - 1; i > 0; i--) {
-                        const j = Math.floor(Math.random() * (i + 1));
-                        [remainderIndices[i], remainderIndices[j]] = [remainderIndices[j], remainderIndices[i]];
-                    }
-
-                    // 나머지를 랜덤 그룹에 하나씩 배치
-                    for (let i = 0; i < remainder; i++) {
-                        if (studentIdx < group.length) {
-                            distributedGroups[remainderIndices[i]].push(group[studentIdx++]);
-                        }
-                    }
-                });
-
-                // 3. 각 그룹 내에서 다시 한 번 섞기 (다른 이전 반끼리 섞이도록)
-                distributedGroups.forEach(group => {
-                    for (let i = group.length - 1; i > 0; i--) {
-                        const j = Math.floor(Math.random() * (i + 1));
-                        [group[i], group[j]] = [group[j], group[i]];
-                    }
-                });
-
-                // 4. 모든 그룹을 interleave 방식으로 합치기 (Round-Robin과 완벽 매칭)
-                const result = [];
-                const maxGroupSize = Math.max(...distributedGroups.map(g => g.length));
-
-                for (let i = 0; i < maxGroupSize; i++) {
-                    for (let groupIdx = 0; groupIdx < classCount; groupIdx++) {
-                        if (i < distributedGroups[groupIdx].length) {
-                            result.push(distributedGroups[groupIdx][i]);
-                        }
-                    }
-                }
-
-                return result;
+                return shuffleArray(Object.values(grouped)).flatMap(group => shuffleArray(group));
             }
 
-            // 학생을 4개 그룹으로 분류
-            let specialMale = students.filter(s => (s.note && s.note.trim()) && s.gender === '남');
-            let specialFemale = students.filter(s => (s.note && s.note.trim()) && s.gender === '여');
-            let regularMale = students.filter(s => (!s.note || !s.note.trim()) && s.gender === '남');
-            let regularFemale = students.filter(s => (!s.note || !s.note.trim()) && s.gender === '여');
-            let otherStudents = students.filter(s => s.gender !== '남' && s.gender !== '여');
+            const isSpecial = s => !!(s.note && String(s.note).trim());
+            const pick = (special, gender) => students.filter(s =>
+                isSpecial(s) === special &&
+                (gender === '기타' ? (s.gender !== '남' && s.gender !== '여') : s.gender === gender));
 
-            // 각 그룹을 성적순으로 정렬
-            specialMale.sort((a, b) => b.score - a.score);
-            specialFemale.sort((a, b) => b.score - a.score);
-            regularMale.sort((a, b) => b.score - a.score);
-            regularFemale.sort((a, b) => b.score - a.score);
-            otherStudents.sort((a, b) => b.score - a.score);
+            // 줄 세우는 순서가 핵심: 남학생(일반→특징), 특징 학생(남→기타→여), 여학생(특징→일반)이
+            // 각각 끊기지 않고 이어지게 한다. 이어진 구간을 반마다 돌아가며 넣으면 그 구간의 인원은
+            // 반마다 많아야 1명 차이가 나므로 전체·남·여·특징 학생 수가 모두 고르게 나뉜다.
+            const queue = [
+                ...orderByPreviousClass(pick(false, '남')),
+                ...orderByPreviousClass(pick(true, '남')),
+                ...orderByPreviousClass(pick(true, '기타')),
+                ...orderByPreviousClass(pick(true, '여')),
+                ...orderByPreviousClass(pick(false, '여')),
+                ...orderByPreviousClass(pick(false, '기타'))
+            ];
 
-            // 각 그룹 내에서 이전 반 출신을 균등 분산
-            specialMale = distributeByPreviousClass(specialMale);
-            specialFemale = distributeByPreviousClass(specialFemale);
-            regularMale = distributeByPreviousClass(regularMale);
-            regularFemale = distributeByPreviousClass(regularFemale);
-            otherStudents = distributeByPreviousClass(otherStudents);
-
-            // 각 반의 목표 남/여 학생 수 계산
-            const totalMale = specialMale.length + regularMale.length;
-            const totalFemale = specialFemale.length + regularFemale.length;
-            const totalSpecial = specialMale.length + specialFemale.length;
-
-            const malePerClass = Math.floor(totalMale / classCount);
-            const femalePerClass = Math.floor(totalFemale / classCount);
-            const specialPerClass = Math.floor(totalSpecial / classCount);
-
-            const maleRemainder = totalMale % classCount;
-            const femaleRemainder = totalFemale % classCount;
-            const specialRemainder = totalSpecial % classCount;
-
-            // 각 반에 목표 설정
-            // 남는 인원을 반마다 돌아가며 채운다: 남학생 나머지가 끝난 다음 반부터 여학생 나머지를 채워
-            // 같은 반에 남녀 나머지가 겹쳐 몰리지 않게 한다 (반 인원 차이 최대 1명)
-            classes.forEach((cls, i) => {
-                cls.targetMale = malePerClass + (i < maleRemainder ? 1 : 0);
-                cls.targetFemale = femalePerClass + ((i - maleRemainder + classCount) % classCount < femaleRemainder ? 1 : 0);
-                cls.targetSpecial = specialPerClass + (i < specialRemainder ? 1 : 0);
-            });
-
-            // 목표를 충족하면서 Round-Robin 배치하는 함수
-            // 조건을 모두 맞는 반이 없으면 fallbackFunc(성별 목표만)로 다시 찾는다
-            function distributeWithTarget(studentList, checkFunc, fallbackFunc) {
-                let classIdx = 0;
-                for (const student of studentList) {
-                    for (const check of [checkFunc, fallbackFunc]) {
-                        if (!check) continue;
-                        let attempts = 0;
-                        while (attempts < classCount && !check(student, classes[classIdx])) {
-                            classIdx = (classIdx + 1) % classCount;
-                            attempts++;
-                        }
-                        if (attempts < classCount) break;
-                    }
-                    addStudentToClass(student, classes[classIdx]);
-                    classIdx = (classIdx + 1) % classCount;
-                }
-            }
-
-            // 1. 특징 남학생 배치 (각 반의 남학생/특징 학생 목표 고려)
-            distributeWithTarget(specialMale, (student, cls) => {
-                return cls.genderCount['남'] < cls.targetMale && cls.specialCount < cls.targetSpecial;
-            }, (student, cls) => cls.genderCount['남'] < cls.targetMale);
-
-            // 2. 특징 여학생 배치 (각 반의 여학생/특징 학생 목표 고려)
-            distributeWithTarget(specialFemale, (student, cls) => {
-                return cls.genderCount['여'] < cls.targetFemale && cls.specialCount < cls.targetSpecial;
-            }, (student, cls) => cls.genderCount['여'] < cls.targetFemale);
-
-            // 3. 일반 남학생 배치 (각 반의 남학생 목표 고려)
-            distributeWithTarget(regularMale, (student, cls) => {
-                return cls.genderCount['남'] < cls.targetMale;
-            });
-
-            // 4. 일반 여학생 배치 (각 반의 여학생 목표 고려)
-            distributeWithTarget(regularFemale, (student, cls) => {
-                return cls.genderCount['여'] < cls.targetFemale;
-            });
-
-            // 5. 기타 학생 배치
-            // 성별이 비어 있는 학생은 그때그때 인원이 가장 적은 반에 넣는다
-            for (const student of otherStudents) {
-                const smallest = classes.reduce((a, b) => (b.students.length < a.students.length ? b : a));
-                addStudentToClass(student, smallest);
-            }
+            // 시작 반을 무작위로 정해 남는 인원이 늘 1반에 몰리지 않게 한다
+            const start = Math.floor(Math.random() * classCount);
+            queue.forEach((student, i) => addStudentToClass(student, classes[(start + i) % classCount]));
 
             // 결과 저장 및 표시
             assignmentResult = classes;
@@ -741,18 +663,13 @@
             const nextGrade = document.getElementById('nextGrade').value;
 
             classGrid.innerHTML = classes.map(classInfo => {
-                const avgScore = classInfo.students.length > 0
-                    ? (classInfo.totalScore / classInfo.students.length).toFixed(1)
-                    : 0;
-
                 return `
                     <div class="class-card">
                         <h3>${nextGrade}학년 ${classInfo.name} (${classInfo.students.length}명)</h3>
                         <div class="class-stats">
-                            <div><strong>평균 성적:</strong> ${avgScore}점</div>
-                            <div><strong>특징 학생:</strong> ${classInfo.specialCount}명</div>
-                            <div><strong>남학생:</strong> ${classInfo.genderCount['남'] || 0}명</div>
-                            <div><strong>여학생:</strong> ${classInfo.genderCount['여'] || 0}명</div>
+                            <div><strong>남학생</strong> ${classInfo.genderCount['남'] || 0}명</div>
+                            <div><strong>여학생</strong> ${classInfo.genderCount['여'] || 0}명</div>
+                            <div><strong>특징 학생</strong> ${classInfo.specialCount}명</div>
                         </div>
                         <div class="student-list">
                             ${classInfo.students.map((student, idx) => `
@@ -760,7 +677,6 @@
                                     <div>
                                         <span class="student-name">${idx + 1}. ${student.name}</span>
                                         ${student.currentClass ? `<span class="student-class">(${currentGrade}학년 ${student.currentClass})</span>` : ''}
-                                        <span class="student-score"> - ${student.score}점</span>
                                         ${student.note ? `<span class="student-note">${student.note}</span>` : ''}
                                     </div>
                                 </div>
@@ -786,7 +702,7 @@
             const wb = XLSX.utils.book_new();
 
             // 전체 결과 시트
-            const allData = [[`${currentGrade}학년 반`, `${nextGrade}학년 반`, '번호', '이름', '성별', '성적', '비고']];
+            const allData = [[`${currentGrade}학년 반`, `${nextGrade}학년 반`, '번호', '이름', '성별', '비고']];
             assignmentResult.forEach(classInfo => {
                 classInfo.students.forEach((student, idx) => {
                     allData.push([
@@ -795,7 +711,6 @@
                         idx + 1,
                         student.name,
                         student.gender,
-                        student.score,
                         student.note
                     ]);
                 });
@@ -805,27 +720,22 @@
 
             // 각 반별 시트
             assignmentResult.forEach(classInfo => {
-                const classData = [[`${nextGrade}학년 ${classInfo.name}`, '', '', '', '']];
-                classData.push([`${currentGrade}학년 반`, '번호', '이름', '성별', '성적', '비고']);
+                const classData = [[`${nextGrade}학년 ${classInfo.name}`]];
+                classData.push([`${currentGrade}학년 반`, '번호', '이름', '성별', '비고']);
                 classInfo.students.forEach((student, idx) => {
                     classData.push([
                         student.currentClass || '',
                         idx + 1,
                         student.name,
                         student.gender,
-                        student.score,
                         student.note
                     ]);
                 });
 
                 // 통계 추가
-                const avgScore = classInfo.students.length > 0
-                    ? (classInfo.totalScore / classInfo.students.length).toFixed(1)
-                    : 0;
                 classData.push([]);
                 classData.push(['통계']);
                 classData.push(['총 인원', classInfo.students.length]);
-                classData.push(['평균 성적', avgScore]);
                 classData.push(['특징 학생', classInfo.specialCount]);
                 classData.push(['남학생', classInfo.genderCount['남'] || 0]);
                 classData.push(['여학생', classInfo.genderCount['여'] || 0]);
@@ -836,16 +746,12 @@
 
             // 통계 요약 시트
             const statsData = [
-                [`${nextGrade}학년 반`, '인원', '평균 성적', '특징 학생', '남학생', '여학생']
+                [`${nextGrade}학년 반`, '인원', '특징 학생', '남학생', '여학생']
             ];
             assignmentResult.forEach(classInfo => {
-                const avgScore = classInfo.students.length > 0
-                    ? (classInfo.totalScore / classInfo.students.length).toFixed(1)
-                    : 0;
                 statsData.push([
                     classInfo.name,
                     classInfo.students.length,
-                    avgScore,
                     classInfo.specialCount,
                     classInfo.genderCount['남'] || 0,
                     classInfo.genderCount['여'] || 0
