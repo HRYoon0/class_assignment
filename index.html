@@ -253,6 +253,10 @@
         .btn-dark:hover { background-color: var(--ink); }
 
         .btn-secondary { background-color: #fff; color: var(--accent); border-color: var(--accent); }
+
+        /* 초기화: 눈에 덜 띄게 (실수로 누르지 않도록) */
+        .btn-ghost { background-color: #fff; color: var(--ink-2); border-color: #C4CAD0; }
+        .btn-ghost:hover { background-color: #F2F4F3; }
         .btn-secondary:hover { background-color: var(--accent-soft); }
 
         .btn-danger { background-color: #fff; color: #B3261E; border-color: #D9A6A2; padding: 4px 12px; font-size: 0.9em; }
@@ -354,7 +358,8 @@
         .class-card { padding: 8px; margin: -8px; border-radius: 8px; }
         .class-card.drop-target { background-color: var(--accent-soft); outline: 2px dashed var(--accent); outline-offset: -2px; }
 
-        .result-hint { color: var(--muted); margin-bottom: 20px; }
+        .result-hint { color: var(--muted); }
+        .result-hint-2 { color: var(--muted); font-size: 0.92em; margin-bottom: 20px; }
 
         .student-name { font-weight: 700; color: var(--ink); }
         .student-class { color: #5B6470; font-size: 0.85em; margin-left: 4px; }
@@ -394,6 +399,7 @@
             <div class="actions">
                 <button class="btn-primary" onclick="assignClasses()">반편성 시작</button>
                 <button class="btn-dark" onclick="downloadResult()">결과 엑셀 받기</button>
+                <button class="btn-ghost" onclick="resetAll()">초기화</button>
             </div>
         </div>
     </header>
@@ -474,7 +480,8 @@
         </section>
 
         <section id="resultSection" role="tabpanel" aria-labelledby="tabResult" hidden>
-            <p class="result-hint">학생 이름을 끌어 다른 반에 놓으면 옮겨집니다. 반마다 남·여·★ 수가 바로 다시 계산됩니다.</p>
+            <p class="result-hint"></p>
+            <p class="result-hint-2">[반편성 시작]을 다시 누르면 처음부터 새로 배치됩니다. 손으로 옮긴 내용도 함께 바뀝니다.</p>
             <div id="classGrid" class="class-grid"></div>
         </section>
     </main>
@@ -634,6 +641,27 @@
                 if (e.key === 'Escape' && pickedId) { pickedId = null; displayResult(assignmentResult); }
             });
         })();
+
+        // 초기화: 불러온 명단과 편성 결과를 지운다 (학년·반 수 설정은 그대로)
+        function resetAll() {
+            if (!students.length && !assignmentResult) return;
+            if (!confirm('불러온 명단과 편성 결과를 모두 지울까요?\n학년·반 수 설정은 그대로 둡니다.')) return;
+            students = [];
+            assignmentResult = null;
+            lastMovedId = null;
+            pickedId = null;
+            document.getElementById('fileInput').value = '';
+            document.getElementById('uploadName').textContent = '엑셀 파일 고르기';
+            document.getElementById('uploadBox').classList.remove('has-file');
+            document.getElementById('classGrid').innerHTML = '';
+            document.getElementById('tabResult').disabled = true;
+            ['newName', 'newNote', 'newGender', 'newCurrentClass'].forEach(id => { document.getElementById(id).value = ''; });
+            document.getElementById('rosterView').open = false;
+            showTab('roster');
+            renderTable();
+            updateStats();
+            window.scrollTo({ top: 0 });
+        }
 
         // 탭 전환: 명단 / 편성 결과
         function showTab(name) {
