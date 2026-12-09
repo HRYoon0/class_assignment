@@ -9,7 +9,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- xlsx-js-style: SheetJS 0.18.5 기반 + 셀 꾸밈(s) 지원. 읽기·쓰기 사용법은 SheetJS 와 같다 -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         [hidden] { display: none !important; } /* display 를 준 요소도 hidden 이면 숨긴다 */
@@ -337,6 +338,14 @@
             border-bottom: 1px solid var(--line-2);
         }
         .student-item:last-child { border-bottom: none; }
+        .student-item[draggable="true"] { cursor: grab; }
+        .student-item.dragging-item { opacity: 0.4; }
+        .student-item.just-moved { background-color: #FFF4D6; }
+
+        .class-card { padding: 8px; margin: -8px; border-radius: 8px; }
+        .class-card.drop-target { background-color: var(--accent-soft); outline: 2px dashed var(--accent); outline-offset: -2px; }
+
+        .result-hint { color: var(--muted); margin-bottom: 20px; }
 
         .student-name { font-weight: 700; color: var(--ink); }
         .student-class { color: #5B6470; font-size: 0.85em; margin-left: 4px; }
@@ -456,6 +465,7 @@
         </section>
 
         <section id="resultSection" role="tabpanel" aria-labelledby="tabResult" hidden>
+            <p class="result-hint">학생 이름을 끌어 다른 반에 놓으면 옮겨집니다. 반마다 남·여·★ 수가 바로 다시 계산됩니다.</p>
             <div id="classGrid" class="class-grid"></div>
         </section>
     </main>
@@ -529,13 +539,65 @@
         // 화면 어디에 파일을 끌어다 놓아도 읽는다
         (function () {
             let depth = 0;
-            document.addEventListener('dragenter', e => { e.preventDefault(); depth++; document.body.classList.add('dragging'); });
-            document.addEventListener('dragover', e => e.preventDefault());
-            document.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
+            const isFile = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+            document.addEventListener('dragenter', e => { if (!isFile(e)) return; e.preventDefault(); depth++; document.body.classList.add('dragging'); });
+            document.addEventListener('dragover', e => { if (isFile(e)) e.preventDefault(); });
+            document.addEventListener('dragleave', e => { if (!isFile(e)) return; if (--depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
             document.addEventListener('drop', e => {
+                if (!isFile(e)) return;
                 e.preventDefault(); depth = 0; document.body.classList.remove('dragging');
                 const f = e.dataTransfer.files[0]; if (f) readStudentFile(f);
             });
+        })();
+
+        // 편성 결과에서 학생을 끌어 다른 반으로 옮기기
+        let lastMovedId = null;
+        function recount(cls) {
+            cls.specialCount = cls.students.filter(s => s.note && String(s.note).trim()).length;
+            cls.genderCount = {
+                '남': cls.students.filter(s => s.gender === '남').length,
+                '여': cls.students.filter(s => s.gender === '여').length
+            };
+        }
+        function moveStudent(id, toIndex) {
+            const from = assignmentResult.find(c => c.students.some(s => String(s.id) === id));
+            const to = assignmentResult[toIndex];
+            if (!from || !to || from === to) return;
+            const i = from.students.findIndex(s => String(s.id) === id);
+            to.students.push(from.students.splice(i, 1)[0]);
+            to.students.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
+            recount(from); recount(to);
+            lastMovedId = id; // 옮긴 학생을 잠깐 칠해 어디로 갔는지 보이게
+            displayResult(assignmentResult);
+        }
+        (function () {
+            const grid = document.getElementById('classGrid');
+            const TYPE = 'text/x-student-id';
+            const clear = () => grid.querySelectorAll('.drop-target, .dragging-item').forEach(el => el.classList.remove('drop-target', 'dragging-item'));
+            grid.addEventListener('dragstart', e => {
+                const item = e.target.closest('.student-item');
+                if (!item) return;
+                e.dataTransfer.setData(TYPE, item.dataset.id);
+                e.dataTransfer.effectAllowed = 'move';
+                item.classList.add('dragging-item');
+            });
+            grid.addEventListener('dragover', e => {
+                const card = e.target.closest('.class-card');
+                if (!card || ![...e.dataTransfer.types].includes(TYPE)) return;
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                grid.querySelectorAll('.drop-target').forEach(el => { if (el !== card) el.classList.remove('drop-target'); });
+                card.classList.add('drop-target');
+            });
+            grid.addEventListener('drop', e => {
+                const card = e.target.closest('.class-card');
+                const id = e.dataTransfer.getData(TYPE);
+                clear();
+                if (!card || !id) return;
+                e.preventDefault();
+                moveStudent(id, Number(card.dataset.class));
+            });
+            grid.addEventListener('dragend', clear);
         })();
 
         // 탭 전환: 명단 / 편성 결과
@@ -787,7 +849,11 @@
 
             // 결과 저장 및 표시
             assignmentResult = classes;
+            lastMovedId = null;
             displayResult(classes);
+            document.getElementById('tabResult').disabled = false;
+            showTab('result');
+            window.scrollTo({ top: 0 });
         }
 
         // 결과 표시
@@ -797,9 +863,9 @@
             const currentGrade = document.getElementById('currentGrade').value;
             const nextGrade = document.getElementById('nextGrade').value;
 
-            classGrid.innerHTML = classes.map(classInfo => {
+            classGrid.innerHTML = classes.map((classInfo, ci) => {
                 return `
-                    <div class="class-card">
+                    <div class="class-card" data-class="${ci}">
                         <h3>${nextGrade}학년 ${classInfo.name} (${classInfo.students.length}명)</h3>
                         <div class="class-stats">
                             <div>남 <strong>${classInfo.genderCount['남'] || 0}</strong>명</div>
@@ -808,7 +874,7 @@
                         </div>
                         <div class="student-list">
                             ${classInfo.students.map((student, idx) => `
-                                <div class="student-item">
+                                <div class="student-item${String(student.id) === lastMovedId ? ' just-moved' : ''}" draggable="true" data-id="${student.id}">
                                     ${student.note ? '<span class="star" title="비고 있음" aria-label="비고 있음">★</span>' : '<span class="star"></span>'}
                                     <div>
                                         <span class="student-name">${idx + 1}. ${student.name}</span>
@@ -821,10 +887,6 @@
                     </div>
                 `;
             }).join('');
-
-            document.getElementById('tabResult').disabled = false;
-            showTab('result');
-            window.scrollTo({ top: 0 });
         }
 
         // 결과 다운로드
@@ -838,36 +900,73 @@
             const nextGrade = document.getElementById('nextGrade').value;
             const wb = XLSX.utils.book_new();
 
-            // 전체 결과 시트
-            const allData = [[`${currentGrade}학년 반`, `${nextGrade}학년 반`, '번호', '이름', '성별', '비고']];
-            assignmentResult.forEach(classInfo => {
+            // 칸 꾸밈 (xlsx-js-style). 굵은 선(medium)을 섞으면 맥 미리보기가 칸마다 굵은 세로줄을 그려 모두 thin 으로
+            const FONT = '맑은 고딕';
+            const line = rgb => ({ style: 'thin', color: { rgb } });
+            const cellStyle = ({ bold = false, fill = null, top = 'D5DAE0', sz = 11, align = 'center', border = true }) => ({
+                font: { name: FONT, bold, sz },
+                alignment: { horizontal: align, vertical: 'center' },
+                ...(border ? { border: { top: line(top), bottom: line('D5DAE0'), left: line('D5DAE0'), right: line('D5DAE0') } } : {}),
+                ...(fill ? { fill: { patternType: 'solid', fgColor: { rgb: fill } } } : {})
+            });
+            const HEAD = cellStyle({ bold: true, fill: 'DDE7E1', top: '9AA3AD' });
+            function styleSheet(ws, fn) {
+                const range = XLSX.utils.decode_range(ws['!ref']);
+                for (let r = range.s.r; r <= range.e.r; r++) {
+                    for (let c = range.s.c; c <= range.e.c; c++) {
+                        const st = fn(r, c);
+                        if (!st) continue;
+                        const addr = XLSX.utils.encode_cell({ r, c });
+                        if (!ws[addr]) ws[addr] = { t: 's', v: '' }; // 빈 칸도 칠해야 줄이 이어진다
+                        ws[addr].s = st;
+                    }
+                }
+            }
+
+            // 전체 결과 시트: 새 반을 맨 앞 열에, 반마다 바탕을 번갈아 칠하고 반이 바뀌는 줄 위에 진한 선
+            const allData = [[`${nextGrade}학년 반`, '번호', '이름', '성별', `${currentGrade}학년 반`, '비고']];
+            const rowClass = [null];
+            assignmentResult.forEach((classInfo, ci) => {
                 classInfo.students.forEach((student, idx) => {
                     allData.push([
-                        student.currentClass || '',
                         classInfo.name,
                         idx + 1,
                         student.name,
                         student.gender,
+                        student.currentClass || '',
                         student.note
                     ]);
+                    rowClass.push({ ci, first: idx === 0 });
                 });
             });
             const wsAll = XLSX.utils.aoa_to_sheet(allData);
+            wsAll['!cols'] = [{ wch: 10 }, { wch: 6 }, { wch: 10 }, { wch: 6 }, { wch: 10 }, { wch: 30 }];
+            styleSheet(wsAll, (r, c) => {
+                if (r === 0) return HEAD;
+                const { ci, first } = rowClass[r];
+                return cellStyle({
+                    bold: c === 0,
+                    fill: ci % 2 ? 'E3EFE8' : 'FFFFFF',
+                    top: first ? '1E6B52' : 'D5DAE0',
+                    align: c === 5 ? 'left' : 'center'
+                });
+            });
             XLSX.utils.book_append_sheet(wb, wsAll, '전체명단');
 
             // 각 반별 시트
             assignmentResult.forEach(classInfo => {
                 const classData = [[`${nextGrade}학년 ${classInfo.name}`]];
-                classData.push([`${currentGrade}학년 반`, '번호', '이름', '성별', '비고']);
+                classData.push(['번호', '이름', '성별', `${currentGrade}학년 반`, '비고']);
                 classInfo.students.forEach((student, idx) => {
                     classData.push([
-                        student.currentClass || '',
                         idx + 1,
                         student.name,
                         student.gender,
+                        student.currentClass || '',
                         student.note
                     ]);
                 });
+                const lastStudentRow = classData.length - 1;
 
                 // 통계 추가
                 classData.push([]);
@@ -878,6 +977,14 @@
                 classData.push(['여학생', classInfo.genderCount['여'] || 0]);
 
                 const ws = XLSX.utils.aoa_to_sheet(classData);
+                ws['!cols'] = [{ wch: 8 }, { wch: 10 }, { wch: 6 }, { wch: 10 }, { wch: 30 }];
+                styleSheet(ws, (r, c) => {
+                    if (r === 0) return c === 0 ? cellStyle({ bold: true, sz: 14, align: 'left', border: false }) : null;
+                    if (r === 1) return HEAD;
+                    if (r <= lastStudentRow) return cellStyle({ align: c === 4 ? 'left' : 'center' });
+                    if (c === 0 && classData[r] && classData[r].length) return cellStyle({ bold: true, align: 'left', border: false });
+                    return null;
+                });
                 XLSX.utils.book_append_sheet(wb, ws, `${nextGrade}학년 ${classInfo.name}`);
             });
 
@@ -895,6 +1002,8 @@
                 ]);
             });
             const wsStats = XLSX.utils.aoa_to_sheet(statsData);
+            wsStats['!cols'] = [{ wch: 10 }, { wch: 8 }, { wch: 10 }, { wch: 8 }, { wch: 8 }];
+            styleSheet(wsStats, (r, c) => (r === 0 ? HEAD : cellStyle({ bold: c === 0 })));
             XLSX.utils.book_append_sheet(wb, wsStats, '통계');
 
             // 파일 저장
