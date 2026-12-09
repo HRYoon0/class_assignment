@@ -77,14 +77,33 @@
             color: #1F2328;
         }
 
+        /* 드롭다운: 기본 화살표를 끄고 부기와 같은 둥근 꺾쇠를 오른쪽 14px 안쪽에 둔다.
+           background 줄임말을 쓰면 꺾쇠 그림이 지워지므로 background-color 만 쓴다 */
         select {
-            padding: 10px 12px;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            padding: 10px 38px 10px 12px;
             border: 1px solid #C4CAD0;
             border-radius: 6px;
             font: inherit;
-            background: #fff;
+            line-height: inherit; /* select 는 줄높이를 물려받지 않아 옆 입력칸보다 낮아진다 */
             color: #1F2328;
             cursor: pointer;
+            background-color: #fff;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%231E6B52' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 14px center;
+            background-size: 13px 8px;
+        }
+
+        td select {
+            width: 100%;
+            padding: 6px 30px 6px 10px;
+            text-align: center;
+            background-position: right 10px center;
+            border-color: #D5DAE0;
+            border-radius: 4px;
         }
 
         select:focus { outline: 2px solid #1E6B52; outline-offset: 1px; border-color: #1E6B52; }
@@ -100,6 +119,7 @@
             align-items: center;
             gap: 12px;
             padding: 4px 12px 4px 4px;
+            min-height: 48px; /* 옆 드롭다운과 같은 높이 */
             border: 1px dashed #9AA3AD;
             border-radius: 6px;
             background: #fff;
@@ -296,7 +316,7 @@
             </div>
             <div class="control-group">
                 <label for="classCount">반 개수</label>
-                <select id="classCount"><option value="1">1개 반</option><option value="2">2개 반</option><option value="3">3개 반</option><option value="4">4개 반</option><option value="5">5개 반</option><option value="6" selected>6개 반</option><option value="7">7개 반</option><option value="8">8개 반</option><option value="9">9개 반</option><option value="10">10개 반</option><option value="11">11개 반</option><option value="12">12개 반</option><option value="13">13개 반</option><option value="14">14개 반</option><option value="15">15개 반</option></select>
+                <select id="classCount" onchange="refreshClassOptions()"><option value="1">1개 반</option><option value="2">2개 반</option><option value="3">3개 반</option><option value="4">4개 반</option><option value="5">5개 반</option><option value="6" selected>6개 반</option><option value="7">7개 반</option><option value="8">8개 반</option><option value="9">9개 반</option><option value="10">10개 반</option><option value="11">11개 반</option><option value="12">12개 반</option><option value="13">13개 반</option><option value="14">14개 반</option><option value="15">15개 반</option></select>
             </div>
             <div class="control-group">
                 <label for="fileInput">학생 명단 파일</label>
@@ -338,11 +358,11 @@
                 </div>
                 <div class="control-group">
                     <label>성별</label>
-                    <input type="text" id="newGender" placeholder="남/여">
+                    <select id="newGender"></select>
                 </div>
                 <div class="control-group">
                     <label>현재 반</label>
-                    <input type="text" id="newCurrentClass" placeholder="1반">
+                    <select id="newCurrentClass"></select>
                 </div>
                 <div class="control-group">
                     <label>비고 (선택)</label>
@@ -414,6 +434,35 @@
             event.target.value = ''; // 같은 파일을 다시 골라도 읽히도록
         }
 
+        // 드롭다운 선택지: 남/여, 그리고 반 개수만큼 1반~N반
+        function optionList(values, selected, emptyLabel) {
+            const list = [...values];
+            if (selected && !list.includes(selected)) list.push(selected); // 범위 밖 값(예: 7반)도 지우지 않고 보여 준다
+            return `<option value="">${emptyLabel}</option>` +
+                list.map(v => `<option value="${v}"${v === selected ? ' selected' : ''}>${v}</option>`).join('');
+        }
+        function genderOptions(selected) { return optionList(['남', '여'], selected, '선택'); }
+        function classOptions(selected) {
+            const n = parseInt(document.getElementById('classCount').value) || 1;
+            return optionList(Array.from({ length: n }, (_, i) => `${i + 1}반`), selected, '선택');
+        }
+
+        // 반 개수를 바꾸면 학생 추가 칸과 명단 표의 «현재 반» 선택지를 다시 만든다
+        function refreshClassOptions() {
+            const g = document.getElementById('newGender'), c = document.getElementById('newCurrentClass');
+            const gv = g.value, cv = c.value;
+            g.innerHTML = genderOptions(gv);
+            c.innerHTML = classOptions(cv);
+            renderTable();
+        }
+
+        function normalizeGender(v) {
+            if (/^(남|남자|m|male)$/i.test(v)) return '남';
+            if (/^(여|여자|f|female)$/i.test(v)) return '여';
+            return v;
+        }
+        function normalizeClass(v) { return /^\d+$/.test(v) ? v + '반' : v; }
+
         // 다음 학년은 현재 학년 + 1로 맞춘다 (6학년이면 그대로)
         function syncNextGrade() {
             const cur = parseInt(document.getElementById('currentGrade').value);
@@ -456,8 +505,8 @@
                         .map((row, index) => ({
                             id: Date.now() + index,
                             name: cell(row, col.name),
-                            gender: cell(row, col.gender),
-                            currentClass: cell(row, col.currentClass),
+                            gender: normalizeGender(cell(row, col.gender)),
+                            currentClass: normalizeClass(cell(row, col.currentClass)),
                             note: cell(row, col.note)
                         }));
 
@@ -542,12 +591,10 @@
                                onchange="updateStudent(${student.id}, 'name', this.value)">
                     </td>
                     <td>
-                        <input type="text" value="${student.gender}"
-                               onchange="updateStudent(${student.id}, 'gender', this.value)">
+                        <select onchange="updateStudent(${student.id}, 'gender', this.value)">${genderOptions(student.gender)}</select>
                     </td>
                     <td>
-                        <input type="text" value="${student.currentClass || ''}"
-                               onchange="updateStudent(${student.id}, 'currentClass', this.value)">
+                        <select onchange="updateStudent(${student.id}, 'currentClass', this.value)">${classOptions(student.currentClass)}</select>
                     </td>
                     <td>
                         <input type="text" value="${student.note}"
@@ -766,6 +813,7 @@
         }
 
         // 초기화
+        refreshClassOptions();
         updateStats();
     </script>
 </body>
