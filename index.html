@@ -7,17 +7,21 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
-            font-family: 'Jua', sans-serif;
+            font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
         }
 
         body {
-            font-family: 'Jua', sans-serif;
+            font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+            font-weight: 500;
+            color: #3D3346;
             background: linear-gradient(135deg, #E3F2FD 0%, #F3E5F5 50%, #FCE4EC 100%);
             min-height: 100vh;
             padding: 20px;
@@ -34,26 +38,28 @@
         }
 
         h1 {
-            background: linear-gradient(135deg, #B39DDB 0%, #CE93D8 100%);
+            font-family: 'Jua', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+            color: #7E57C2;
+            background: linear-gradient(135deg, #7E57C2 0%, #AB47BC 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
             text-align: center;
             margin-bottom: 10px;
             font-size: 2.5em;
-            font-weight: 800;
+            font-weight: 400;
         }
 
         .subtitle {
             text-align: center;
-            color: #9C88AA;
+            color: #6A5A7A;
             margin-bottom: 10px;
             font-size: 1.1em;
         }
 
         .creator {
             text-align: right;
-            color: #B39DDB;
+            color: #7E57C2;
             font-size: 0.9em;
             margin-bottom: 30px;
             font-weight: 600;
@@ -78,7 +84,7 @@
 
         label {
             font-weight: bold;
-            color: #8E7A99;
+            color: #5E4E6E;
             font-size: 0.95em;
         }
 
@@ -104,7 +110,7 @@
         input[type="number"]:focus,
         input[type="text"]:focus {
             outline: none;
-            border-color: #B39DDB;
+            border-color: #7E57C2;
             box-shadow: 0 2px 15px rgba(179, 157, 219, 0.25);
         }
 
@@ -120,29 +126,29 @@
         }
 
         .btn-primary {
-            background: linear-gradient(135deg, #B39DDB 0%, #CE93D8 100%);
+            background: linear-gradient(135deg, #7E57C2 0%, #9C4DB8 100%);
             box-shadow: 0 4px 15px rgba(179, 157, 219, 0.3);
         }
 
         .btn-primary:hover {
             transform: translateY(-3px);
             box-shadow: 0 6px 20px rgba(179, 157, 219, 0.4);
-            background: linear-gradient(135deg, #9C88C4 0%, #BA81C5 100%);
+            background: linear-gradient(135deg, #6A45B0 0%, #8A3DA6 100%);
         }
 
         .btn-success {
-            background: linear-gradient(135deg, #A5D6A7 0%, #81C784 100%);
+            background: linear-gradient(135deg, #388E3C 0%, #2E7D32 100%);
             box-shadow: 0 4px 15px rgba(129, 199, 132, 0.3);
         }
 
         .btn-success:hover {
             transform: translateY(-3px);
             box-shadow: 0 6px 20px rgba(129, 199, 132, 0.4);
-            background: linear-gradient(135deg, #90C695 0%, #66BB6A 100%);
+            background: linear-gradient(135deg, #2E7D32 0%, #1B5E20 100%);
         }
 
         .btn-danger {
-            background: linear-gradient(135deg, #F8BBD0 0%, #F48FB1 100%);
+            background: linear-gradient(135deg, #D81B60 0%, #C2185B 100%);
             padding: 8px 16px;
             font-size: 0.9em;
             box-shadow: 0 4px 15px rgba(244, 143, 177, 0.3);
@@ -151,11 +157,11 @@
         .btn-danger:hover {
             transform: translateY(-3px);
             box-shadow: 0 6px 20px rgba(244, 143, 177, 0.4);
-            background: linear-gradient(135deg, #F5A9C3 0%, #EC407A 100%);
+            background: linear-gradient(135deg, #C2185B 0%, #AD1457 100%);
         }
 
         .btn-secondary {
-            background: linear-gradient(135deg, #E1BEE7 0%, #CE93D8 100%);
+            background: linear-gradient(135deg, #8E44AD 0%, #7B3A99 100%);
             padding: 8px 16px;
             font-size: 0.9em;
             box-shadow: 0 4px 15px rgba(206, 147, 216, 0.3);
@@ -189,15 +195,15 @@
         }
 
         .stat-card:nth-child(1) {
-            background: linear-gradient(135deg, #B39DDB 0%, #9575CD 100%);
+            background: linear-gradient(135deg, #7E57C2 0%, #673AB7 100%);
         }
 
         .stat-card:nth-child(2) {
-            background: linear-gradient(135deg, #90CAF9 0%, #64B5F6 100%);
+            background: linear-gradient(135deg, #1E88E5 0%, #1565C0 100%);
         }
 
         .stat-card:nth-child(3) {
-            background: linear-gradient(135deg, #A5D6A7 0%, #81C784 100%);
+            background: linear-gradient(135deg, #388E3C 0%, #2E7D32 100%);
         }
 
         .stat-card h3 {
@@ -228,7 +234,7 @@
 
         th {
             background: linear-gradient(135deg, #E1BEE7 0%, #CE93D8 100%);
-            color: white;
+            color: #3D2A4D;
             padding: 15px;
             text-align: center;
             font-weight: bold;
@@ -276,7 +282,7 @@
         }
 
         .add-row-section h3 {
-            color: #B39DDB;
+            color: #7E57C2;
         }
 
         .add-row-form {
@@ -300,7 +306,7 @@
         }
 
         .result-section h2 {
-            color: #B39DDB;
+            color: #7E57C2;
         }
 
         .class-grid {
@@ -325,7 +331,7 @@
         }
 
         .class-card h3 {
-            color: #B39DDB;
+            color: #7E57C2;
             margin-bottom: 15px;
             padding-bottom: 10px;
             border-bottom: 3px solid #E1BEE7;
@@ -347,7 +353,7 @@
         }
 
         .class-stats strong {
-            color: #B39DDB;
+            color: #7E57C2;
         }
 
         .student-list {
@@ -392,12 +398,12 @@
         }
 
         .student-score {
-            color: #9C88AA;
+            color: #6A5A7A;
             font-size: 0.9em;
         }
 
         .student-note {
-            color: #F48FB1;
+            color: #C2185B;
             font-size: 0.85em;
             margin-left: 10px;
         }
@@ -417,7 +423,7 @@
 
         .alert-warning {
             background: #FFF9C4;
-            color: #F57F17;
+            color: #8A4B00;
             border: 2px solid #FFF59D;
         }
 
@@ -426,12 +432,12 @@
             padding: 25px;
             border-radius: 20px;
             margin-bottom: 25px;
-            border-left: 5px solid #B39DDB;
+            border: 2px solid rgba(179, 157, 219, 0.35);
             box-shadow: 0 4px 15px rgba(179, 157, 219, 0.1);
         }
 
         .template-section h3 {
-            color: #B39DDB;
+            color: #7E57C2;
             margin-bottom: 12px;
             font-weight: 700;
         }
@@ -527,7 +533,7 @@
 
         <!-- 학생 추가 섹션 -->
         <div class="add-row-section">
-            <h3 style="margin-bottom: 15px; color: #667eea;">➕ 학생 추가</h3>
+            <h3 style="margin-bottom: 15px; color: #5E35B1;">➕ 학생 추가</h3>
             <div class="add-row-form">
                 <div class="control-group">
                     <label>이름</label>
@@ -572,7 +578,7 @@
                 </thead>
                 <tbody id="studentTableBody">
                     <tr>
-                        <td colspan="7" style="padding: 40px; color: #999;">
+                        <td colspan="7" style="padding: 40px; color: #6B6B73;">
                             학생 명단이 비어있습니다. 엑셀 파일을 업로드하거나 직접 추가해주세요.
                         </td>
                     </tr>
@@ -582,7 +588,7 @@
 
         <!-- 반편성 결과 -->
         <div class="result-section" id="resultSection">
-            <h2 style="color: #667eea; margin-bottom: 20px;">📊 반편성 결과</h2>
+            <h2 style="color: #5E35B1; margin-bottom: 20px;">📊 반편성 결과</h2>
             <div id="classGrid" class="class-grid"></div>
         </div>
     </div>
@@ -708,7 +714,7 @@
             if (students.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="7" style="padding: 40px; color: #999;">
+                        <td colspan="7" style="padding: 40px; color: #6B6B73;">
                             학생 명단이 비어있습니다. 엑셀 파일을 업로드하거나 직접 추가해주세요.
                         </td>
                     </tr>
@@ -998,7 +1004,7 @@
                                 <div class="student-item">
                                     <div>
                                         <span class="student-name">${idx + 1}. ${student.name}</span>
-                                        ${student.currentClass ? `<span style="color: #999; font-size: 0.85em; margin-left: 5px;">(${currentGrade}학년 ${student.currentClass})</span>` : ''}
+                                        ${student.currentClass ? `<span style="color: #6B6B73; font-size: 0.85em; margin-left: 5px;">(${currentGrade}학년 ${student.currentClass})</span>` : ''}
                                         <span class="student-score"> - ${student.score}점</span>
                                         ${student.note ? `<span class="student-note">📌 ${student.note}</span>` : ''}
                                     </div>
