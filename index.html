@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>초등학교 반편성 프로그램</title>
+    <!-- 파비콘: 초록 바탕에 학생 점 9개(반 3줄), 한 명은 ★ 색 -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231E6B52'/%3E%3Cg fill='%23fff'%3E%3Ccircle cx='18' cy='20' r='5.5'/%3E%3Ccircle cx='32' cy='20' r='5.5'/%3E%3Ccircle cx='46' cy='20' r='5.5'/%3E%3Ccircle cx='18' cy='32' r='5.5'/%3E%3Ccircle cx='32' cy='32' r='5.5'/%3E%3Ccircle cx='46' cy='32' r='5.5'/%3E%3Ccircle cx='18' cy='44' r='5.5'/%3E%3Ccircle cx='32' cy='44' r='5.5'/%3E%3C/g%3E%3Ccircle cx='46' cy='44' r='5.5' fill='%23F5B544'/%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
@@ -341,6 +343,13 @@
         .student-item[draggable="true"] { cursor: grab; }
         .student-item.dragging-item { opacity: 0.4; }
         .student-item.just-moved { background-color: #FFF4D6; }
+        .student-item.picked { background-color: var(--accent-soft); outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 4px; }
+        .student-item:focus-visible, .class-card h3:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+        .class-grid.picking .class-card { cursor: pointer; }
+        .class-grid.picking .class-card:not(.pick-source):hover,
+        .class-grid.picking .class-card:not(.pick-source):focus-within { background-color: var(--accent-soft); }
+        .class-grid.picking .class-card.pick-source { cursor: default; }
+        .student-item { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 
         .class-card { padding: 8px; margin: -8px; border-radius: 8px; }
         .class-card.drop-target { background-color: var(--accent-soft); outline: 2px dashed var(--accent); outline-offset: -2px; }
@@ -552,6 +561,7 @@
 
         // 편성 결과에서 학생을 끌어 다른 반으로 옮기기
         let lastMovedId = null;
+        let pickedId = null; // 누르기로 옮길 때 고른 학생
         function recount(cls) {
             cls.specialCount = cls.students.filter(s => s.note && String(s.note).trim()).length;
             cls.genderCount = {
@@ -567,7 +577,8 @@
             to.students.push(from.students.splice(i, 1)[0]);
             to.students.sort((a, b) => a.name.localeCompare(b.name, 'ko'));
             recount(from); recount(to);
-            lastMovedId = id; // 옮긴 학생을 잠깐 칠해 어디로 갔는지 보이게
+            lastMovedId = id; // 옮긴 학생을 칠해 어디로 갔는지 보이게
+            pickedId = null;
             displayResult(assignmentResult);
         }
         (function () {
@@ -577,6 +588,7 @@
             grid.addEventListener('dragstart', e => {
                 const item = e.target.closest('.student-item');
                 if (!item) return;
+                if (pickedId) { pickedId = null; grid.classList.remove('picking'); grid.querySelector('.picked')?.classList.remove('picked'); }
                 e.dataTransfer.setData(TYPE, item.dataset.id);
                 e.dataTransfer.effectAllowed = 'move';
                 item.classList.add('dragging-item');
@@ -598,6 +610,29 @@
                 moveStudent(id, Number(card.dataset.class));
             });
             grid.addEventListener('dragend', clear);
+
+            // 누르기로 옮기기: 학생을 누르고 → 옮길 반(그 반 아무 곳)을 누른다
+            grid.addEventListener('click', e => {
+                const item = e.target.closest('.student-item');
+                const card = e.target.closest('.class-card');
+                if (!card) return;
+                if (pickedId) {
+                    const pickedCard = grid.querySelector(`.student-item[data-id="${pickedId}"]`)?.closest('.class-card');
+                    if (item && item.dataset.id === pickedId) { pickedId = null; }            // 같은 학생 다시 → 취소
+                    else if (card !== pickedCard) { moveStudent(pickedId, Number(card.dataset.class)); return; }
+                    else if (item) { pickedId = item.dataset.id; }                             // 같은 반 다른 학생 → 고르기 바꿈
+                } else if (item) {
+                    pickedId = item.dataset.id;
+                }
+                displayResult(assignmentResult);
+                if (pickedId) grid.querySelector(`.student-item[data-id="${pickedId}"]`)?.focus();
+            });
+            grid.addEventListener('keydown', e => {
+                if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.student-item, .class-card h3')) { e.preventDefault(); e.target.click(); }
+            });
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && pickedId) { pickedId = null; displayResult(assignmentResult); }
+            });
         })();
 
         // 탭 전환: 명단 / 편성 결과
@@ -850,6 +885,7 @@
             // 결과 저장 및 표시
             assignmentResult = classes;
             lastMovedId = null;
+            pickedId = null;
             displayResult(classes);
             document.getElementById('tabResult').disabled = false;
             showTab('result');
@@ -865,8 +901,8 @@
 
             classGrid.innerHTML = classes.map((classInfo, ci) => {
                 return `
-                    <div class="class-card" data-class="${ci}">
-                        <h3>${nextGrade}학년 ${classInfo.name} (${classInfo.students.length}명)</h3>
+                    <div class="class-card${pickedId && classInfo.students.some(s => String(s.id) === pickedId) ? ' pick-source' : ''}" data-class="${ci}">
+                        <h3 tabindex="0">${nextGrade}학년 ${classInfo.name} (${classInfo.students.length}명)</h3>
                         <div class="class-stats">
                             <div>남 <strong>${classInfo.genderCount['남'] || 0}</strong>명</div>
                             <div>여 <strong>${classInfo.genderCount['여'] || 0}</strong>명</div>
@@ -874,7 +910,7 @@
                         </div>
                         <div class="student-list">
                             ${classInfo.students.map((student, idx) => `
-                                <div class="student-item${String(student.id) === lastMovedId ? ' just-moved' : ''}" draggable="true" data-id="${student.id}">
+                                <div class="student-item${String(student.id) === lastMovedId ? ' just-moved' : ''}${String(student.id) === pickedId ? ' picked' : ''}" draggable="true" tabindex="0" data-id="${student.id}">
                                     ${student.note ? '<span class="star" title="비고 있음" aria-label="비고 있음">★</span>' : '<span class="star"></span>'}
                                     <div>
                                         <span class="student-name">${idx + 1}. ${student.name}</span>
@@ -887,6 +923,12 @@
                     </div>
                 `;
             }).join('');
+            classGrid.classList.toggle('picking', !!pickedId);
+            const hint = document.querySelector('.result-hint');
+            const picked = pickedId && assignmentResult.flatMap(c => c.students).find(s => String(s.id) === pickedId);
+            hint.innerHTML = picked
+                ? `<strong>${picked.name}</strong> 학생을 옮길 반을 누르세요. 취소하려면 다시 누르거나 Esc.`
+                : '학생을 끌어 다른 반에 놓거나, 학생을 누른 뒤 옮길 반을 누르면 옮겨집니다. 남·여·★ 수는 바로 다시 계산됩니다.';
         }
 
         // 결과 다운로드
