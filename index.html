@@ -12,70 +12,158 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
+        [hidden] { display: none !important; } /* display 를 준 요소도 hidden 이면 숨긴다 */
+
+        :root {
+            --ink: #1F2328; --ink-2: #3D444D; --muted: #57606A; --line: #E1E4E8; --line-2: #ECEEF0;
+            --bg: #FAFAF8; --accent: #1E6B52; --accent-dark: #15513E; --accent-soft: #EEF5F1; --note: #9A3412; --star: #B45309;
+        }
 
         body {
             font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
             font-weight: 500;
-            color: #1F2328;
-            background: #FAFAF8;
+            color: var(--ink);
+            background: var(--bg);
             line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 40px 24px 64px;
+        /* ── 위 도구 막대: 설정과 실행 버튼을 한 줄에, 스크롤해도 붙어 있다 ── */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 16px 32px;
+            padding: 16px 24px;
+            background-color: #fff;
+            border-bottom: 1px solid var(--line);
         }
 
-        /* 제목: Jua 한 글꼴, 한 색 */
         h1 {
             font-family: 'Jua', 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
             font-weight: 400;
-            font-size: 2.25em;
-            color: #15513E;
-            margin-bottom: 8px;
+            font-size: 1.6em;
+            line-height: 1.2;
+            color: var(--accent-dark);
+            padding-bottom: 8px;
+            margin-right: auto;
         }
 
-        .subtitle { color: #57606A; font-size: 1.05em; }
+        .tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; }
 
-        .creator { color: #5B6470; font-size: 0.9em; margin-bottom: 32px; }
+        .field { display: flex; flex-direction: column; gap: 4px; }
 
-        /* 구역은 상자 대신 여백과 회색 구분선으로 나눈다 */
-        .template-section,
-        .control-panel,
-        .stats-panel,
-        .add-row-section,
-        .result-section {
-            padding: 32px 0;
-            border-top: 1px solid #E1E4E8;
+        .field > label:not(.file-btn), .field-label { font-size: 0.85em; font-weight: 600; color: var(--muted); }
+
+        .actions { display: flex; gap: 8px; }
+
+        /* ── 작업판 ── */
+        .workspace { flex: 1; padding: 24px 24px 48px; }
+
+        .tabbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px 24px;
+            margin-bottom: 24px;
         }
 
-        h2, h3 { color: #1F2328; font-size: 1.15em; font-weight: 700; margin-bottom: 16px; }
+        [role="tablist"] {
+            display: inline-flex;
+            padding: 4px;
+            gap: 4px;
+            background-color: #EEF0F2;
+            border-radius: 8px;
+        }
 
-        .template-section ol { padding-left: 1.4em; margin-bottom: 16px; color: #2D333B; }
-        .template-section li { margin-bottom: 4px; }
+        [role="tab"] {
+            padding: 8px 18px;
+            border: 0;
+            border-radius: 6px;
+            background-color: transparent;
+            color: var(--ink-2);
+            font-weight: 600;
+        }
 
-        .control-panel {
+        [role="tab"][aria-selected="true"] { background-color: #fff; color: var(--accent-dark); font-weight: 800; }
+        [role="tab"]:disabled { color: #9AA3AD; cursor: not-allowed; }
+        [role="tab"] span { color: inherit; font-weight: 600; margin-left: 4px; }
+
+        .summary { color: var(--ink-2); font-size: 0.98em; }
+        .summary strong { color: var(--ink); font-weight: 800; }
+
+        h2 { color: var(--ink); font-size: 1.1em; font-weight: 700; margin-bottom: 12px; }
+
+        /* 명단이 비었을 때: 끌어다 놓기 칸 + 사용 방법 */
+        .empty {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 16px 24px;
+            grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+            gap: 32px;
+            align-items: stretch;
+            margin-bottom: 40px;
+        }
+
+        .dropzone {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            min-height: 260px;
+            padding: 32px;
+            border: 2px dashed #B8C0C8;
+            border-radius: 12px;
+            background-color: #fff;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        .dropzone strong { font-size: 1.25em; font-weight: 800; color: var(--ink); }
+        .dropzone span { color: var(--muted); }
+        .dropzone .upload-action { margin-top: 8px; color: #fff; }
+        .dropzone:hover, body.dragging .dropzone { border-color: var(--accent); background-color: var(--accent-soft); }
+
+        .guide ol { padding-left: 1.3em; margin-bottom: 16px; color: var(--ink-2); }
+        .guide li { margin-bottom: 6px; }
+
+        .add-row-section { margin-bottom: 32px; }
+
+        .hint {
+            margin-bottom: 32px;
+            padding: 16px 20px;
+            border: 1px solid #CFE3D8;
+            border-radius: 8px;
+            background-color: var(--accent-soft);
+            color: var(--accent-dark);
+            font-size: 1.05em;
+        }
+
+        .add-row-form {
+            display: grid;
+            grid-template-columns: minmax(140px, 1.2fr) minmax(110px, 0.8fr) minmax(110px, 0.8fr) minmax(160px, 1.6fr) auto;
+            gap: 12px;
             align-items: end;
         }
 
-        .control-group { display: flex; flex-direction: column; gap: 8px; }
+        .control-group { display: flex; flex-direction: column; gap: 4px; }
+        .control-group label { font-size: 0.85em; font-weight: 600; color: var(--muted); }
 
-        label { font-weight: 600; color: #3D444D; font-size: 0.95em; }
-
-        input[type="file"],
-        input[type="number"],
-        input[type="text"] {
+        input[type="text"], input[type="number"] {
             padding: 10px 12px;
             border: 1px solid #C4CAD0;
             border-radius: 6px;
             font: inherit;
-            background: #fff;
-            color: #1F2328;
+            line-height: inherit;
+            background-color: #fff;
+            color: var(--ink);
         }
+
+        input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
 
         /* 드롭다운: 기본 화살표를 끄고 부기와 같은 둥근 꺾쇠를 오른쪽 14px 안쪽에 둔다.
            background 줄임말을 쓰면 꺾쇠 그림이 지워지므로 background-color 만 쓴다 */
@@ -88,7 +176,7 @@
             border-radius: 6px;
             font: inherit;
             line-height: inherit; /* select 는 줄높이를 물려받지 않아 옆 입력칸보다 낮아진다 */
-            color: #1F2328;
+            color: var(--ink);
             cursor: pointer;
             background-color: #fff;
             background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'><path d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%231E6B52' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/></svg>");
@@ -97,149 +185,77 @@
             background-size: 13px 8px;
         }
 
+        select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+
         td select {
             width: 100%;
-            padding: 10px 30px 10px 10px; /* 표 입력칸과 같은 높이 */
+            padding: 6px 30px 6px 10px;
             text-align: center;
             background-position: right 10px center;
             border-color: #D5DAE0;
             border-radius: 4px;
         }
 
-        select:focus { outline: 2px solid #1E6B52; outline-offset: 1px; border-color: #1E6B52; }
-
         .visually-hidden {
             position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
             overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
         }
 
-        /* 업로드 칸: 누르거나 파일을 끌어다 놓는다 */
-        .upload-box {
+        /* 도구 막대의 파일 버튼 (고른 파일 이름이 들어간다) */
+        .file-btn {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 4px 12px 4px 4px;
-            min-height: 48px; /* 옆 드롭다운과 같은 높이 */
+            max-width: 240px;
+            padding: 10px 14px;
             border: 1px dashed #9AA3AD;
             border-radius: 6px;
-            background: #fff;
+            background-color: #fff;
+            color: var(--ink-2);
+            font-weight: 600;
             cursor: pointer;
-            font-weight: 500;
         }
 
-        .upload-box:hover, .upload-box.dragover { border-color: #1E6B52; background: #EEF5F1; }
-
-        #fileInput:focus-visible + .upload-box { outline: 2px solid #1E6B52; outline-offset: 1px; }
+        .file-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .file-btn:hover { border-color: var(--accent); background-color: var(--accent-soft); }
+        .file-btn.has-file { border-style: solid; border-color: var(--accent); color: var(--accent-dark); }
+        #fileInput:focus-visible + .file-btn { outline: 2px solid var(--accent); outline-offset: 1px; }
 
         .upload-action {
-            flex-shrink: 0;
-            padding: 5px 14px;
-            border-radius: 4px;
-            background: #1E6B52;
+            display: inline-block;
+            padding: 8px 18px;
+            border-radius: 6px;
+            background-color: var(--accent);
             color: #fff;
             font-weight: 700;
-            font-size: 0.95em;
         }
-
-        .upload-name {
-            color: #57606A;
-            font-size: 0.92em;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-
-        .upload-box.has-file .upload-name { color: #1F2328; font-weight: 600; }
-
-        input:focus { outline: 2px solid #1E6B52; outline-offset: 1px; border-color: #1E6B52; }
 
         button {
             padding: 10px 20px;
             border: 1px solid transparent;
             border-radius: 6px;
             font: inherit;
+            line-height: inherit;
             font-weight: 700;
             cursor: pointer;
             color: #fff;
+            white-space: nowrap;
         }
 
-        button:focus-visible { outline: 2px solid #1F2328; outline-offset: 2px; }
+        button:focus-visible, summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-        .btn-primary { background: #1E6B52; }
-        .btn-primary:hover { background: #15513E; }
+        .btn-primary { background-color: var(--accent); }
+        .btn-primary:hover { background-color: var(--accent-dark); }
 
-        .btn-success { background: #2D333B; }
-        .btn-success:hover { background: #1F2328; }
+        .btn-dark { background-color: #2D333B; }
+        .btn-dark:hover { background-color: var(--ink); }
 
-        /* 보조 동작은 테두리만 */
-        .btn-secondary { background: #fff; color: #1E6B52; border-color: #1E6B52; }
-        .btn-secondary:hover { background: #EEF5F1; }
+        .btn-secondary { background-color: #fff; color: var(--accent); border-color: var(--accent); }
+        .btn-secondary:hover { background-color: var(--accent-soft); }
 
-        .btn-danger { background: #fff; color: #B3261E; border-color: #D9A6A2; padding: 6px 12px; font-size: 0.9em; }
-        .btn-danger:hover { background: #FCEEEE; }
+        .btn-danger { background-color: #fff; color: #B3261E; border-color: #D9A6A2; padding: 4px 12px; font-size: 0.9em; }
+        .btn-danger:hover { background-color: #FCEEEE; }
 
-        /* 통계: 카드 없이 숫자를 크게 */
-        .stats-panel {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 24px;
-        }
-
-        .stat-card { display: flex; flex-direction: column-reverse; }
-
-        .stat-card h3 { font-size: 0.95em; font-weight: 600; color: #57606A; margin: 0; }
-
-        .stat-card .number { font-size: 2.5em; font-weight: 800; color: #15513E; line-height: 1.2; }
-
-        .table-container {
-            overflow-x: auto;
-            margin-bottom: 8px;
-            border: 1px solid #E1E4E8;
-            border-radius: 8px;
-            background: #fff;
-        }
-
-        table { width: 100%; border-collapse: collapse; }
-
-        th {
-            background: #F2F4F3;
-            color: #1F2328;
-            padding: 12px;
-            text-align: center;
-            font-weight: 700;
-            position: sticky;
-            top: 0;
-            z-index: 10;
-            border-bottom: 1px solid #E1E4E8;
-        }
-
-        td { padding: 8px 12px; text-align: center; border-bottom: 1px solid #ECEEF0; }
-
-        tbody tr:hover { background: #F7F9F8; }
-
-        td input {
-            width: 100%;
-            padding: 6px 8px;
-            border: 1px solid #D5DAE0;
-            border-radius: 4px;
-            text-align: center;
-            font: inherit;
-        }
-
-        .action-buttons { display: flex; gap: 8px; justify-content: center; }
-
-        .add-row-form {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 16px;
-            align-items: end;
-        }
-
-        .result-section { display: none; padding: 32px 24px 64px; }
-        .result-section.show { display: block; }
-
-        /* 학생 명단 접기/펼치기 */
-        .roster { margin-bottom: 8px; }
+        /* 학생 명단 표: 기본 접힘 */
         .roster summary {
             list-style: none;
             display: flex;
@@ -248,15 +264,46 @@
             padding: 12px 0;
             font-weight: 700;
             cursor: pointer;
+            border-top: 1px solid var(--line);
         }
         .roster summary::-webkit-details-marker { display: none; }
-        #rosterCount { color: #57606A; font-weight: 600; }
-        .roster-toggle { margin-left: auto; color: #1E6B52; font-weight: 700; }
+        .roster-toggle { margin-left: auto; color: var(--accent); }
         .roster-toggle::after { content: '펼치기 +'; }
         .roster[open] .roster-toggle::after { content: '접기 −'; }
-        .roster summary:focus-visible { outline: 2px solid #1E6B52; outline-offset: 2px; }
 
-        /* 반별 결과: 칸 사이 여백 + 반 이름 아래 가는 선 */
+        .table-container {
+            overflow-x: auto;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background-color: #fff;
+        }
+
+        table { width: 100%; border-collapse: collapse; }
+
+        th {
+            background-color: #F2F4F3;
+            color: var(--ink);
+            padding: 10px 12px;
+            text-align: center;
+            font-weight: 700;
+            border-bottom: 1px solid var(--line);
+        }
+
+        td { padding: 6px 12px; text-align: center; border-bottom: 1px solid var(--line-2); }
+
+        tbody tr:hover { background-color: #F7F9F8; }
+
+        td input[type="text"] {
+            width: 100%;
+            padding: 6px 8px;
+            border-color: #D5DAE0;
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .action-buttons { display: flex; gap: 8px; justify-content: center; }
+
+        /* ── 편성 결과: 반을 한 줄에 나란히 ── */
         .class-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -265,172 +312,155 @@
 
         .class-card h3 {
             font-size: 1.1em;
-            color: #15513E;
+            color: var(--accent-dark);
             padding-bottom: 8px;
-            margin-bottom: 12px;
+            margin-bottom: 8px;
             border-bottom: 1px solid #D5DAE0;
         }
 
         .class-stats {
             display: flex;
             flex-wrap: wrap;
-            gap: 4px 20px;
-            margin-bottom: 16px;
+            gap: 4px 16px;
+            margin-bottom: 12px;
             font-size: 0.92em;
-            color: #3D444D;
+            color: var(--ink-2);
         }
 
-        .class-stats strong { color: #1F2328; font-weight: 700; }
+        .class-stats strong { color: var(--ink); font-weight: 800; }
 
         .student-item {
             display: grid;
             grid-template-columns: 1.1em 1fr; /* 별표 자리를 비워 두어 이름 줄이 맞는다 */
             column-gap: 2px;
             padding: 5px 0;
-            border-bottom: 1px solid #ECEEF0;
+            border-bottom: 1px solid var(--line-2);
         }
         .student-item:last-child { border-bottom: none; }
 
-        .student-name { font-weight: 700; color: #1F2328; }
+        .student-name { font-weight: 700; color: var(--ink); }
         .student-class { color: #5B6470; font-size: 0.85em; margin-left: 4px; }
-        .student-note { display: block; color: #9A3412; font-size: 0.85em; }
-        .star { color: #B45309; font-weight: 700; }
+        .student-note { display: block; color: var(--note); font-size: 0.85em; }
+        .star { color: var(--star); font-weight: 700; }
 
-        .alert { padding: 16px; border-radius: 6px; margin-bottom: 16px; font-weight: 700; }
-        .alert-success { background: #E8F3E9; color: #1B5E20; border: 1px solid #B9DABB; }
-        .alert-warning { background: #FFF6DB; color: #7A4300; border: 1px solid #F0D98C; }
+        footer { padding: 16px 24px; color: #6B7280; font-size: 0.85em; border-top: 1px solid var(--line); }
 
-        @media (max-width: 768px) {
-            .container { padding: 24px 16px 48px; }
-            h1 { font-size: 1.8em; }
-            .control-panel { grid-template-columns: 1fr; }
-            .class-grid { grid-template-columns: 1fr; }
-            .result-section { padding: 24px 16px 48px; }
+        @media (max-width: 900px) {
+            .empty { grid-template-columns: 1fr; }
+            .add-row-form { grid-template-columns: 1fr 1fr; }
+            .topbar { position: static; }
         }
     </style>
 </head>
 <body>
-    <div class="container">
+    <header class="topbar">
         <h1>초등학교 반편성 프로그램</h1>
-        <p class="subtitle">학생 명단을 입력하고 공정한 반편성을 진행하세요</p>
-        <p class="creator">제작: 황산초등학교 윤희류</p>
-
-        <!-- 템플릿 안내 -->
-        <div class="template-section">
-            <h3>사용 방법</h3>
-            <ol>
-                <li>엑셀 파일을 준비하세요. (열 순서: 이름, 성별, 현재반, 비고)</li>
-                <li>현재 학년과 다음 학년을 설정하세요.</li>
-                <li>파일을 업로드하거나 직접 입력하세요.</li>
-                <li>반 개수를 설정하고 '반편성 시작' 버튼을 클릭하세요.</li>
-                <li>결과를 확인하고 엑셀로 다운로드하세요.</li>
-            </ol>
-            <button class="btn-secondary" onclick="downloadTemplate()">엑셀 템플릿 다운로드</button>
-        </div>
-
-        <!-- 컨트롤 패널 -->
-        <div class="control-panel">
-            <div class="control-group">
+        <div class="tools">
+            <div class="field">
                 <label for="currentGrade">현재 학년</label>
                 <select id="currentGrade" onchange="syncNextGrade()"><option value="1">1학년</option><option value="2">2학년</option><option value="3" selected>3학년</option><option value="4">4학년</option><option value="5">5학년</option><option value="6">6학년</option></select>
             </div>
-            <div class="control-group">
+            <div class="field">
                 <label for="nextGrade">다음 학년</label>
                 <select id="nextGrade"><option value="1">1학년</option><option value="2">2학년</option><option value="3">3학년</option><option value="4" selected>4학년</option><option value="5">5학년</option><option value="6">6학년</option></select>
             </div>
-            <div class="control-group">
-                <label for="classCount">반 개수</label>
+            <div class="field">
+                <label for="classCount">반 수</label>
                 <select id="classCount" onchange="refreshClassOptions()"><option value="1">1개 반</option><option value="2">2개 반</option><option value="3">3개 반</option><option value="4">4개 반</option><option value="5">5개 반</option><option value="6" selected>6개 반</option><option value="7">7개 반</option><option value="8">8개 반</option><option value="9">9개 반</option><option value="10">10개 반</option><option value="11">11개 반</option><option value="12">12개 반</option><option value="13">13개 반</option><option value="14">14개 반</option><option value="15">15개 반</option></select>
             </div>
-            <div class="control-group">
-                <label for="fileInput">학생 명단 파일</label>
+            <div class="field">
+                <span class="field-label">학생 명단</span>
                 <input type="file" id="fileInput" class="visually-hidden" accept=".xlsx,.xls,.csv" onchange="handleFileUpload(event)">
-                <label for="fileInput" class="upload-box" id="uploadBox">
-                    <span class="upload-action">파일 선택</span>
-                    <span class="upload-name" id="uploadName">또는 끌어다 놓기</span>
-                </label>
+                <label for="fileInput" class="file-btn" id="uploadBox"><span id="uploadName">엑셀 파일 고르기</span></label>
             </div>
-            <div class="control-group">
-                <label>&nbsp;</label>
+            <div class="actions">
                 <button class="btn-primary" onclick="assignClasses()">반편성 시작</button>
-            </div>
-            <div class="control-group">
-                <label>&nbsp;</label>
-                <button class="btn-success" onclick="downloadResult()">결과 다운로드 (엑셀)</button>
+                <button class="btn-dark" onclick="downloadResult()">결과 엑셀 받기</button>
             </div>
         </div>
+    </header>
 
-        <!-- 통계 패널 -->
-        <div class="stats-panel">
-            <div class="stat-card">
-                <h3>총 학생 수</h3>
-                <div class="number" id="totalStudents">0</div>
+    <main class="workspace">
+        <div class="tabbar">
+            <div role="tablist" aria-label="보기">
+                <button role="tab" id="tabRoster" aria-selected="true" aria-controls="panelRoster" onclick="showTab('roster')">명단<span id="rosterCount">0명</span></button>
+                <button role="tab" id="tabResult" aria-selected="false" aria-controls="resultSection" onclick="showTab('result')" disabled>편성 결과</button>
             </div>
-            <div class="stat-card">
-                <h3>특징 학생 수</h3>
-                <div class="number" id="specialStudents">0</div>
-            </div>
+            <p class="summary" id="summary"></p>
         </div>
 
-        <!-- 학생 추가 섹션 -->
-        <div class="add-row-section">
-            <h3>학생 추가</h3>
-            <div class="add-row-form">
-                <div class="control-group">
-                    <label>이름</label>
-                    <input type="text" id="newName" placeholder="홍길동" onkeydown="addOnEnter(event)">
-                </div>
-                <div class="control-group">
-                    <label>성별</label>
-                    <select id="newGender"></select>
-                </div>
-                <div class="control-group">
-                    <label>현재 반</label>
-                    <select id="newCurrentClass"></select>
-                </div>
-                <div class="control-group">
-                    <label>비고 (선택)</label>
-                    <input type="text" id="newNote" placeholder="특징 입력" onkeydown="addOnEnter(event)">
-                </div>
-                <div class="control-group">
-                    <label>&nbsp;</label>
-                    <button class="btn-primary" onclick="addStudent()">추가</button>
+        <section id="panelRoster" role="tabpanel" aria-labelledby="tabRoster">
+            <!-- 명단이 비었을 때만 -->
+            <div class="empty" id="emptyState">
+                <label for="fileInput" class="dropzone">
+                    <strong>학생 명단 엑셀 파일을 여기로 끌어다 놓으세요</strong>
+                    <span>.xlsx, .xls, .csv 파일</span>
+                    <span class="upload-action">파일 고르기</span>
+                </label>
+                <div class="guide">
+                    <h2>사용 방법</h2>
+                    <ol>
+                        <li>위 막대에서 현재 학년, 다음 학년, 반 수를 고릅니다.</li>
+                        <li>엑셀 템플릿을 받아 이름, 성별, 현재반, 비고를 채웁니다. 비고가 있는 학생은 ★로 표시되고 반마다 고르게 나뉩니다.</li>
+                        <li>채운 파일을 왼쪽 칸에 끌어다 놓거나, 아래에서 한 명씩 추가합니다.</li>
+                        <li>[반편성 시작]을 누르고 결과를 확인한 뒤 [결과 엑셀 받기]를 누릅니다.</li>
+                    </ol>
+                    <button class="btn-secondary" onclick="downloadTemplate()">엑셀 템플릿 받기</button>
                 </div>
             </div>
-        </div>
 
-        <!-- 학생 명단 테이블: 기본은 접어 두고 필요할 때 펼친다 -->
-        <details class="roster">
-            <summary>학생 명단 <span id="rosterCount">0명</span><span class="roster-toggle"></span></summary>
-        <div class="table-container">
-            <table id="studentTable">
-                <thead>
-                    <tr>
-                        <th style="width: 60px;">번호</th>
-                        <th style="width: 120px;">이름</th>
-                        <th style="width: 80px;">성별</th>
-                        <th style="width: 100px;">현재 반</th>
-                        <th style="width: 180px;">비고</th>
-                        <th style="width: 150px;">작업</th>
-                    </tr>
-                </thead>
-                <tbody id="studentTableBody">
-                    <tr>
-                        <td colspan="6" style="padding: 40px; color: #6B6B73;">
-                            학생 명단이 비어있습니다. 엑셀 파일을 업로드하거나 직접 추가해주세요.
-                        </td>
-                    </tr>
-                </tbody>
-            </table>
-        </div>
-        </details>
-    </div>
+            <p class="hint" id="nextHint" hidden>명단을 불러왔습니다. 위 막대에서 반 수를 확인하고 <strong>[반편성 시작]</strong>을 누르세요.</p>
 
-    <!-- 반편성 결과: 한눈에 보이도록 화면 좌우 폭을 모두 쓴다 (container 밖) -->
-    <div class="result-section" id="resultSection">
-        <h2>반편성 결과</h2>
-        <div id="classGrid" class="class-grid"></div>
-    </div>
+            <div class="add-row-section">
+                <h2>학생 직접 추가</h2>
+                <div class="add-row-form">
+                    <div class="control-group">
+                        <label for="newName">이름</label>
+                        <input type="text" id="newName" placeholder="홍길동" onkeydown="addOnEnter(event)">
+                    </div>
+                    <div class="control-group">
+                        <label for="newGender">성별</label>
+                        <select id="newGender"></select>
+                    </div>
+                    <div class="control-group">
+                        <label for="newCurrentClass">현재 반</label>
+                        <select id="newCurrentClass"></select>
+                    </div>
+                    <div class="control-group">
+                        <label for="newNote">비고 (선택)</label>
+                        <input type="text" id="newNote" placeholder="특징 입력" onkeydown="addOnEnter(event)">
+                    </div>
+                    <button class="btn-secondary" onclick="addStudent()">추가</button>
+                </div>
+            </div>
+
+            <!-- 명단 표: 기본은 접어 둔다 -->
+            <details class="roster" id="rosterView" hidden>
+                <summary>학생 명단 표<span class="roster-toggle"></span></summary>
+                <div class="table-container">
+                    <table id="studentTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 60px;">번호</th>
+                                <th style="width: 160px;">이름</th>
+                                <th style="width: 110px;">성별</th>
+                                <th style="width: 120px;">현재 반</th>
+                                <th>비고</th>
+                                <th style="width: 100px;">작업</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentTableBody"></tbody>
+                    </table>
+                </div>
+            </details>
+        </section>
+
+        <section id="resultSection" role="tabpanel" aria-labelledby="tabResult" hidden>
+            <div id="classGrid" class="class-grid"></div>
+        </section>
+    </main>
+
+    <footer>제작: 황산초등학교 윤희류</footer>
 
     <script>
         // 전역 변수
@@ -496,13 +526,26 @@
             document.getElementById('nextGrade').value = String(Math.min(cur + 1, 6));
         }
 
-        // 업로드 칸에 파일을 끌어다 놓기
+        // 화면 어디에 파일을 끌어다 놓아도 읽는다
         (function () {
-            const box = document.getElementById('uploadBox');
-            ['dragenter', 'dragover'].forEach(t => box.addEventListener(t, e => { e.preventDefault(); box.classList.add('dragover'); }));
-            ['dragleave', 'drop'].forEach(t => box.addEventListener(t, e => { e.preventDefault(); box.classList.remove('dragover'); }));
-            box.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) readStudentFile(f); });
+            let depth = 0;
+            document.addEventListener('dragenter', e => { e.preventDefault(); depth++; document.body.classList.add('dragging'); });
+            document.addEventListener('dragover', e => e.preventDefault());
+            document.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
+            document.addEventListener('drop', e => {
+                e.preventDefault(); depth = 0; document.body.classList.remove('dragging');
+                const f = e.dataTransfer.files[0]; if (f) readStudentFile(f);
+            });
         })();
+
+        // 탭 전환: 명단 / 편성 결과
+        function showTab(name) {
+            const isResult = name === 'result';
+            document.getElementById('tabRoster').setAttribute('aria-selected', String(!isResult));
+            document.getElementById('tabResult').setAttribute('aria-selected', String(isResult));
+            document.getElementById('panelRoster').hidden = isResult;
+            document.getElementById('resultSection').hidden = !isResult;
+        }
 
         function readStudentFile(file) {
             const box = document.getElementById('uploadBox');
@@ -539,7 +582,6 @@
 
                     renderTable();
                     updateStats();
-                    alert(`${students.length}명의 학생 정보를 불러왔습니다.`);
                 } catch (error) {
                     alert('파일을 읽는 중 오류가 발생했습니다: ' + error.message);
                 }
@@ -647,12 +689,18 @@
 
         // 통계 업데이트
         function updateStats() {
-            document.getElementById('totalStudents').textContent = students.length;
-            document.getElementById('rosterCount').textContent = students.length + '명';
-
-
-            const specialCount = students.filter(s => s.note && s.note.trim()).length;
-            document.getElementById('specialStudents').textContent = specialCount;
+            const n = students.length;
+            const male = students.filter(s => s.gender === '남').length;
+            const female = students.filter(s => s.gender === '여').length;
+            const special = students.filter(s => s.note && String(s.note).trim()).length;
+            document.getElementById('rosterCount').textContent = n + '명';
+            document.getElementById('summary').innerHTML = n
+                ? `<strong>${n}</strong>명 · 남 <strong>${male}</strong> · 여 <strong>${female}</strong> · <span class="star">★</span> 비고 <strong>${special}</strong>`
+                : '';
+            // 명단이 있으면 끌어다 놓기·사용 방법을 치우고 명단 표(접힘)를 보여 준다
+            document.getElementById('emptyState').hidden = n > 0;
+            document.getElementById('rosterView').hidden = n === 0;
+            document.getElementById('nextHint').hidden = n === 0;
         }
 
         // 반편성 알고리즘
@@ -774,8 +822,9 @@
                 `;
             }).join('');
 
-            resultSection.classList.add('show');
-            resultSection.scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('tabResult').disabled = false;
+            showTab('result');
+            window.scrollTo({ top: 0 });
         }
 
         // 결과 다운로드
